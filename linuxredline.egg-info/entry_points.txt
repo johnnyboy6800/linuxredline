@@ -1,0 +1,2 @@
+[console_scripts]
+linuxredline = linuxredline.app:main
