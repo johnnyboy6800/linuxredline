@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<title>LinuxRedline — {{ investigation.name }}</title>
+<style>
+  :root {
+    --bg: #0b0e12; --surface: #12161c; --surface-2: #171c24; --border: #26303b;
+    --text: #dce3ea; --muted: #93a0ae; --red: #ef5350; --orange: #f59e0b;
+    --green: #22c55e; --blue: #4f9cf9; --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 32px 28px 64px; }
+  header.cover { border: 1px solid var(--border); background: linear-gradient(145deg, #171c24, #0f1319); padding: 28px; border-radius: 10px; }
+  .brand { font-family: var(--mono); color: var(--red); font-weight: 700; letter-spacing: .12em; font-size: 13px; }
+  h1 { margin: 10px 0 4px; font-size: 26px; }
+  .muted { color: var(--muted); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  section { margin-top: 34px; }
+  h2 { font-size: 18px; border-left: 4px solid var(--red); padding-left: 10px; margin: 0 0 14px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .card .value { font-family: var(--mono); font-size: 18px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 6px; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+  tr:hover td { background: #151a21; }
+  .mono { font-family: var(--mono); font-size: 11px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; font-family: var(--mono); }
+  .critical { background: #3b1113; color: #ff9b9b; border: 1px solid #7a2226; }
+  .high { background: #3a2110; color: #ffbf78; border: 1px solid #7a4a1b; }
+  .medium { background: #3a3116; color: #ffe08a; border: 1px solid #74621f; }
+  .low { background: #16263a; color: #9bc7f5; border: 1px solid #23425f; }
+  .info { background: #17251b; color: #92e6a8; border: 1px solid #245131; }
+  .note { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 10px 0; white-space: pre-wrap; }
+  .empty { color: var(--muted); font-style: italic; padding: 12px 0; }
+  footer { margin-top: 44px; border-top: 1px solid var(--border); padding-top: 16px; color: var(--muted); font-size: 11px; }
+  @media print { body { background: #fff; color: #111; } section { break-inside: avoid; } .card, table, .note { background: #fff !important; } th, td { border-color: #bbb; } :root { --bg: #fff; --text: #111; --muted: #444; --surface: #fff; --surface-2: #f4f4f4; --border: #bbb; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="cover">
+    <div class="brand">LINUXREDLINE / DFIR</div>
+    <h1>{{ investigation.name }}</h1>
+    <div class="muted">{{ investigation.description or t('No description.') }}</div>
+    <div class="meta">
+      <span>{{ t('Generated:') }} {{ generated_at }}</span>
+      <span>{{ t('ID:') }} {{ investigation.id }}</span>
+      <span>{{ t('Created:') }} {{ investigation.created_at }}</span>
+      <span>{{ t('Updated:') }} {{ investigation.updated_at }}</span>
+      <span>{{ t('Tool v') }} {{ tool_version }}</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>{{ t('Executive summary') }}</h2>
+    <div class="cards">
+      <div class="card"><div class="label">{{ t('Assigned alerts') }}</div><div class="value">{{ alerts|length }}</div></div>
+      <div class="card"><div class="label">{{ t('Notes') }}</div><div class="value">{{ notes|length }}</div></div>
+      <div class="card"><div class="label">{{ t('Visible processes') }}</div><div class="value">{{ host.process_count }}</div></div>
+      <div class="card"><div class="label">{{ t('Active connections') }}</div><div class="value">{{ connection_count }}</div></div>
+      <div class="card"><div class="label">{{ t('External connections') }}</div><div class="value">{{ external_connections|length }}</div></div>
+      <div class="card"><div class="label">{{ t('Integrity baselines') }}</div><div class="value">{{ baseline_count }}</div></div>
+    </div>
+    <table>
+      <tr><th>{{ t("Severity") }}</th><th style="width:80px">{{ t("Count") }}</th></tr>
+      {% for severity in ['critical','high','medium','low','info'] %}
+      <tr><td><span class="pill {{ severity }}">{{ t(severity|capitalize) }}</span></td><td class="mono">{{ severity_counts[severity] }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted">{{ t('Platform:') }} {{ host.distro }} {{ host.distro_version }} · Kernel {{ host.kernel }} · {{ t('User') }} {{ host.username }} · {{ t('Uptime') }} {{ host.uptime_human }}</p>
+  </section>
+
+  <section>
+    <h2>{{ t('Investigation notes') }}</h2>
+    {% for note in notes %}
+      <div class="note"><strong>{{ note.created_at }}</strong><br>{{ note.body }}</div>
+    {% else %}
+      <p class="empty">{{ t('No notes recorded.') }}</p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>{{ t('Findings and assigned alerts') }}</h2>
+    {% if alerts %}
+    <table>
+      <tr><th>{{ t("Severity") }}</th><th>{{ t("Category") }}</th><th>{{ t("Title") }}</th><th>{{ t("Source") }}</th><th>{{ t("Location / PID") }}</th><th>{{ t("Occurrences") }}</th><th>{{ t("Description") }}</th></tr>
+      {% for alert in alerts %}
+      <tr>
+        <td><span class="pill {{ alert.severity }}">{{ t(alert.severity|capitalize) }}</span></td>
+        <td>{{ t(alert.category) }}</td>
+        <td>{{ alert.title }}</td>
+        <td>{{ t(alert.source) }}</td>
+        <td class="mono">{{ alert.location or '-' }}{% if alert.process_pid %} · PID {{ alert.process_pid }}{% endif %}</td>
+        <td class="mono">{{ alert.occurrences }}</td>
+        <td style="white-space:pre-wrap">{{ alert.description }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+      <p class="empty">{{ t('No alerts assigned to this investigation. Record findings in the investigation center or during analysis.') }}</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>{{ t('System overview (generation time)') }}</h2>
+    <table>
+      <tr><th>{{ t("Metric") }}</th><th>{{ t("Value") }}</th></tr>
+      <tr><td>{{ t("Hostname") }}</td><td class="mono">{{ host.hostname }}</td></tr>
+      <tr><td>CPU</td><td class="mono">{{ "%.1f"|format(host.cpu_percent) }}%</td></tr>
+      <tr><td>{{ t("Memory") }}</td><td class="mono">{{ "%.1f"|format(host.memory_percent) }}% ({{ host.memory_available|filesizeformat(true) }} {{ t("available") }})</td></tr>
+      <tr><td>{{ t("Processes / connections") }}</td><td class="mono">{{ host.process_count }} / {{ host.connection_count }}</td></tr>
+      <tr><td>{{ t("Network (tx/rx)") }}</td><td class="mono">{{ host.net_bytes_sent|filesizeformat(true) }} / {{ host.net_bytes_received|filesizeformat(true) }}</td></tr>
+    </table>
+    <h3>{{ t("Mounts") }}</h3>
+    <table>
+      <tr><th>{{ t("Device") }}</th><th>{{ t("Mount") }}</th><th>{{ t("Total") }}</th><th>{{ t("Used") }}</th><th>{{ t("Free") }}</th><th>{{ t("%") }}</th></tr>
+      {% for disk in host.disks %}
+      <tr><td class="mono">{{ disk.device }}</td><td class="mono">{{ disk.mount }}</td><td class="mono">{{ disk.total|filesizeformat(true) }}</td><td class="mono">{{ disk.used|filesizeformat(true) }}</td><td class="mono">{{ disk.free|filesizeformat(true) }}</td><td class="mono">{{ "%.1f"|format(disk.percent) }}%</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <h2>{{ t('Top processes (CPU)') }}</h2>
+    <table>
+      <tr><th>PID</th><th>PPID</th><th>{{ t("Name") }}</th><th>{{ t("User") }}</th><th>CPU %</th><th>Mem %</th><th>{{ t("Status") }}</th><th>{{ t("Executable") }}</th></tr>
+      {% for process in top_processes %}
+      <tr><td class="mono">{{ process.pid }}</td><td class="mono">{{ process.ppid }}</td><td>{{ process.name }}</td><td>{{ process.username }}</td><td class="mono">{{ "%.1f"|format(process.cpu_percent) }}</td><td class="mono">{{ "%.1f"|format(process.memory_percent) }}</td><td>{{ t(process.status) }}</td><td class="mono">{{ process.exe or '-' }}</td></tr>
+      {% else %}
+      <tr><td colspan="8" class="empty">{{ t('No processes returned.') }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <h2>{{ t('External connections') }}</h2>
+    <table>
+      <tr><th>{{ t("Protocol") }}</th><th>{{ t("Local") }}</th><th>{{ t("Remote") }}</th><th>{{ t("Status") }}</th><th>{{ t("PID") }}</th><th>{{ t("Process") }}</th></tr>
+      {% for connection in external_connections %}
+      <tr><td>{{ connection.protocol }}</td><td class="mono">{{ connection.local_address }}</td><td class="mono">{{ connection.remote_address }}</td><td>{{ connection.status }}</td><td class="mono">{{ connection.pid or '-' }}</td><td>{{ connection.process_name or '-' }}</td></tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">{{ t('No external connections returned at this time.') }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <h2>{{ t('Recent metrics') }}</h2>
+    <table>
+      <tr><th>{{ t("Timestamp") }}</th><th>{{ t("CPU %") }}</th><th>{{ t("RAM %") }}</th><th>{{ t("Disk %") }}</th><th>{{ t("Tx bytes") }}</th><th>{{ t("Rx bytes") }}</th><th>{{ t("Alerts") }}</th></tr>
+      {% for metric in metrics[:40]|reverse %}
+      <tr><td class="mono">{{ metric.ts }}</td><td class="mono">{{ "%.1f"|format(metric.cpu_percent or 0) }}</td><td class="mono">{{ "%.1f"|format(metric.memory_percent or 0) }}</td><td class="mono">{{ "%.1f"|format(metric.disk_percent or 0) }}</td><td class="mono">{{ metric.net_up or 0 }}</td><td class="mono">{{ metric.net_down or 0 }}</td><td class="mono">{{ metric.alert_count or 0 }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <h2>{{ t('Methodology and limitations') }}</h2>
+    <ul class="muted">
+      <li>{{ t('All data was collected from the running system at report generation time, without invented data or placeholders.') }}</li>
+      <li>{{ t('Process and persistence heuristics produce investigation leads with the observed evidence; they are not a malware verdict.') }}</li>
+      <li>{{ t('File integrity depends on a previous baseline; this report lists {count} registered baseline(s) without running a new verification.', count=baseline_count) }}</li>
+      <li>{{ t("External threat-intelligence lookups only occur with the analyst's explicit authorization and send only the selected IP.") }}</li>
+      <li>{{ t("Database records (notes, alerts, metrics) use UTC; the generation timestamp uses the host's local zone. Denied file-system accesses can limit collection.") }}</li>
+    </ul>
+  </section>
+
+  <footer>
+    LinuxRedline {{ tool_version }} — {{ t('report generated for defensive investigation and evidence preservation.') }}
+    {{ t('Keep this file and its metadata in a controlled-access location.') }}
+  </footer>
+</main>
+</body>
+</html>
